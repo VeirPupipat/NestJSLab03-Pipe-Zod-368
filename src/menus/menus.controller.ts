@@ -1,30 +1,36 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
   ParseIntPipe,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
-import type { CreateMenuDto } from './dto/create-menu.dto.js';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+import {
+  createMenuSchema,
+  type CreateMenuInput,
+  getMenusQuerySchema,
+  type GetMenusQuery,
+  updateMenuSchema,
+  type UpdateMenuInput,
+} from './schemas/menu.schema.js';
 import { MenusService } from './menus.service.js';
 
 @Controller('v1/menus')
 export class MenusController {
   constructor(private readonly menusService: MenusService) {}
 
-  @Get('search')
-  search(@Query('q') q?: string) {
-    return this.menusService.search(q);
-  }
-
   @Get()
   findAll(
-    @Query('shop') shop?: string,
-    @Query('maxPrice') maxPrice?: string,
+    @Query(new ZodValidationPipe(getMenusQuerySchema))
+    query: GetMenusQuery,
   ) {
-    return this.menusService.findAll(shop, maxPrice);
+    return this.menusService.findAll(query);
   }
 
   @Get(':id')
@@ -33,7 +39,26 @@ export class MenusController {
   }
 
   @Post()
-  create(@Body() dto: CreateMenuDto) {
-    return this.menusService.create(dto);
+  @HttpCode(201)
+  create(
+    @Body(new ZodValidationPipe(createMenuSchema))
+    body: CreateMenuInput,
+  ) {
+    return this.menusService.create(body);
+  }
+
+  @Patch(':id')
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(updateMenuSchema))
+    body: UpdateMenuInput,
+  ) {
+    return this.menusService.update(id, body);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  remove(@Param('id', ParseIntPipe) id: number): void {
+    this.menusService.remove(id);
   }
 }

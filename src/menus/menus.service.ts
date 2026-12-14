@@ -1,92 +1,136 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { CreateMenuDto, MenuItem } from './dto/create-menu.dto.js';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type {
+  CreateMenuInput,
+  GetMenusQuery,
+  MenuCategory,
+  UpdateMenuInput,
+} from './schemas/menu.schema.js';
+
+export interface MenuItem {
+  id: number;
+  name: string;
+  shop: string;
+  category: MenuCategory;
+  price: number;
+  spicyLevel: number;
+}
 
 @Injectable()
 export class MenusService {
-  private readonly menus: MenuItem[] = [
+  private readonly items: MenuItem[] = [
     {
       id: 1,
-      name: 'ข้าวกะเพราหมูกรอบ',
+      name: 'กะเพราหมูกรอบไข่ดาว',
       shop: 'ครัวป้าแจ๋ว',
-      category: 'rice',
-      price: 60,
-      spicyLevel: 3,
-    },
-    {
-      id: 2,
-      name: 'ก๋วยเตี๋ยวต้มยำ',
-      shop: 'Noodle Corner',
-      category: 'noodle',
-      price: 55,
+      category: 'main',
+      price: 75,
       spicyLevel: 4,
     },
     {
-      id: 3,
-      name: 'ชามะนาวเย็น',
-      shop: 'Sweet & Sip',
+      id: 2,
+      name: 'ชานมเย็น',
+      shop: 'ร้านนมสดหน้ามอ',
       category: 'drink',
-      price: 25,
+      price: 45,
+      spicyLevel: 0,
+    },
+    {
+      id: 3,
+      name: 'บัวลอยไข่หวาน',
+      shop: 'หวานใจขนมไทย',
+      category: 'dessert',
+      price: 50,
       spicyLevel: 0,
     },
   ];
-
   private nextId = 4;
 
-  findAll(shop?: string, rawMaxPrice?: string): MenuItem[] {
-    let parsedMaxPrice: number | undefined;
-
-    if (rawMaxPrice !== undefined) {
-      const trimmed = rawMaxPrice.trim();
-      if (trimmed === '' || !/^\d+$/.test(trimmed)) {
-        throw new BadRequestException('maxPrice must be an integer >= 0');
+  findAll(query: GetMenusQuery) {
+    const filtered = this.items.filter((item) => {
+      if (query.category && item.category !== query.category) {
+        return false;
       }
-      const num = Number(trimmed);
-      if (!Number.isInteger(num) || num < 0) {
-        throw new BadRequestException('maxPrice must be an integer >= 0');
+      if (query.maxPrice !== undefined && item.price > query.maxPrice) {
+        return false;
       }
-      parsedMaxPrice = num;
-    }
-
-    return this.menus.filter((item) => {
-      const matchesShop =
-        shop === undefined || shop.trim() === ''
-          ? true
-          : item.shop.toLowerCase() === shop.trim().toLowerCase();
-
-      const matchesMaxPrice =
-        parsedMaxPrice === undefined ? true : item.price <= parsedMaxPrice;
-
-      return matchesShop && matchesMaxPrice;
+      return true;
     });
-  }
 
-  search(q?: string): MenuItem[] {
-    const keyword = (q ?? '').trim().toLowerCase();
-    if (!keyword) {
-      return [...this.menus];
-    }
+    const total = filtered.length;
+    const totalPages = total === 0 ? 0 : Math.ceil(total / query.limit);
+    const start = (query.page - 1) * query.limit;
 
-    return this.menus.filter(
-      (item) =>
-        item.name.toLowerCase().includes(keyword) ||
-        item.shop.toLowerCase().includes(keyword),
-    );
+    return {
+      data: filtered.slice(start, start + query.limit),
+      meta: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages,
+      },
+    };
   }
 
   findOne(id: number): MenuItem {
-    const found = this.menus.find((item) => item.id === id);
-    if (!found) {
-      throw new NotFoundException(`Menu with id ${id} not found`);
+    const item = this.items.find((m) => m.id === id);
+    if (!item) {
+      throw new NotFoundException(`ไม่พบรายการอาหารรหัส ${id}`);
     }
-    return found;
+    return item;
   }
 
-  create(dto: CreateMenuDto): MenuItem {
+  create(dto: CreateMenuInput): MenuItem {
     const created: MenuItem = {
       id: this.nextId++,
-      ...dto,
+      name: dto.name,
+      shop: dto.shop,
+      category: dto.category,
+      price: dto.price,
+      spicyLevel: dto.spicyLevel,
     };
-    this.menus.push(created);
+    this.items.push(created);
     return created;
+  }
+
+  update(id: number, dto: UpdateMenuInput): MenuItem {
+    const item = this.findOne(id);
+    const nextCategory = dto.category ?? item.category;
+    const nextSpicyLevel = dto.spicyLevel ?? item.spicyLevel;
+
+    if (
+      (nextCategory === 'drink' || nextCategory === 'dessert') &&
+      nextSpicyLevel !== 0
+    ) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Validation failed',
+        errors: [
+          {
+            field: 'spicyLevel',
+            message: 'spicyLevel must be 0 when category is drink or dessert',
+          },
+        ],
+      });
+    }
+
+    if (dto.name !== undefined) item.name = dto.name;
+    if (dto.shop !== undefined) item.shop = dto.shop;
+    if (dto.category !== undefined) item.category = dto.category;
+    if (dto.price !== undefined) item.price = dto.price;
+    if (dto.spicyLevel !== undefined) item.spicyLevel = dto.spicyLevel;
+
+    return item;
+  }
+
+  remove(id: number): void {
+    const index = this.items.findIndex((m) => m.id === id);
+    if (index === -1) {
+      throw new NotFoundException(`ไม่พบรายการอาหารรหัส ${id}`);
+    }
+    this.items.splice(index, 1);
   }
 }

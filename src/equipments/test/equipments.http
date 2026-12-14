@@ -1,0 +1,119 @@
+@baseUrl = http://localhost:3000/v1/equipments
+
+### 1. [Valid] GET list with default query
+GET {{baseUrl}}
+
+### 2. [Valid] GET list with query params
+GET {{baseUrl}}?page=1&limit=10
+
+### 3. [Valid] GET search
+GET {{baseUrl}}/search?q=camera
+
+### 4. [Valid] GET by id
+GET {{baseUrl}}/1
+
+### 5. [Valid] POST create equipment
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "  Sony Alpha A7 IV  ",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 800,
+  "year": 2566
+}
+
+### 6. [Valid] PATCH update pricePerDay
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "pricePerDay": 600
+}
+
+### 7. [Valid] DELETE equipment by id
+DELETE {{baseUrl}}/1
+
+
+# =========================================================================
+# INVALID CASES (8 cases -> Expected 400 Bad Request)
+# =========================================================================
+
+### [Invalid 1] POST - name is whitespace only after trim
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "   ",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 500,
+  "year": 2566
+}
+
+### [Invalid 2] POST - year below 2550
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "Legacy Projector",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 300,
+  "year": 2549
+}
+
+### [Invalid 3] POST - pricePerDay above 5000
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "Cinema Camera Kit",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 5001,
+  "year": 2568
+}
+
+### [Invalid 4] POST - Cross-field rule: status is repair but pricePerDay != 0
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "Broken Laptop",
+  "type": "camera",
+  "status": "repair",
+  "pricePerDay": 200,
+  "year": 2567
+}
+
+### [Invalid 5] POST - Mass assignment attempt by sending id
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "id": 99,
+  "name": "Tripod Stand",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 100,
+  "year": 2565
+}
+
+### [Invalid 6] PATCH - Empty body {} must be rejected
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{}
+
+### [Invalid 7] PATCH - Mass assignment attempt by sending id
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "id": 10
+}
+
+### [Invalid 8] GET query - limit exceeds 50 and page < 1
+GET {{baseUrl}}?page=0&limit=51

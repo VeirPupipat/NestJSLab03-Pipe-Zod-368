@@ -1,12 +1,18 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   type Equipment,
   type EquipmentStatus,
   type EquipmentType,
   equipments,
 } from './equipments.data.js';
-import type { CreateEquipmentDto } from './dto/create-equipment.dto.js';
-import type { UpdateEquipmentDto } from './dto/update-equipment.dto.js';
+import type {
+  CreateEquipmentInput,
+  UpdateEquipmentInput,
+} from './schemas/equipment.schema.js';
 
 export interface PaginatedResult<T> {
   data: T[];
@@ -72,7 +78,7 @@ export class EquipmentsService {
     return item;
   }
 
-  create(dto: CreateEquipmentDto): Equipment {
+  create(dto: CreateEquipmentInput): Equipment {
     const created: Equipment = {
       id: this.nextId++,
       name: dto.name,
@@ -85,13 +91,30 @@ export class EquipmentsService {
     return created;
   }
 
-  update(id: number, dto: UpdateEquipmentDto): Equipment {
+  update(id: number, dto: UpdateEquipmentInput): Equipment {
     const item = this.findOne(id);
+    const nextStatus = dto.status ?? item.status;
+    const nextPricePerDay = dto.pricePerDay ?? item.pricePerDay;
+
+    if (nextStatus === 'repair' && nextPricePerDay !== 0) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Validation failed',
+        errors: [
+          {
+            field: 'pricePerDay',
+            message: 'pricePerDay must be 0 when status is repair',
+          },
+        ],
+      });
+    }
+
     if (dto.name !== undefined) item.name = dto.name;
     if (dto.type !== undefined) item.type = dto.type;
     if (dto.status !== undefined) item.status = dto.status;
     if (dto.pricePerDay !== undefined) item.pricePerDay = dto.pricePerDay;
     if (dto.year !== undefined) item.year = dto.year;
+
     return item;
   }
 

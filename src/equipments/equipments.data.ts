@@ -61,7 +61,7 @@ export const equipments: Equipment[] = [
     name: 'Canon EOS R6 Mark II',
     type: 'camera',
     status: 'repair',
-    pricePerDay: 900,
+    pricePerDay: 0,
     year: 2567,
   },
   {
@@ -101,7 +101,7 @@ export const equipments: Equipment[] = [
     name: 'ThinkPad P16s Mobile Workstation',
     type: 'laptop',
     status: 'repair',
-    pricePerDay: 750,
+    pricePerDay: 0,
     year: 2562,
   },
 ];

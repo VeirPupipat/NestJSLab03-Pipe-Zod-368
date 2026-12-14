@@ -1,0 +1,128 @@
+@baseUrl = http://localhost:3000/v1/menus
+
+### 1. [Valid] GET list with default query
+GET {{baseUrl}}
+
+### 2. [Valid] GET list filtered by category and maxPrice
+GET {{baseUrl}}?category=main&maxPrice=100&page=1&limit=10
+
+### 3. [Valid] GET by id
+GET {{baseUrl}}/1
+
+### 4. [Valid] POST create menu (trim name & shop)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "  ก๋วยเตี๋ยวเรือน้ำตก  ",
+  "shop": "  ก๋วยเตี๋ยวเรือลุงหนวด  ",
+  "category": "noodle",
+  "price": 60,
+  "spicyLevel": 3
+}
+
+### 5. [Valid] POST create drink with spicyLevel = 0
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "ชาเขียวมัทฉะ",
+  "shop": "ร้านชาดี",
+  "category": "drink",
+  "price": 55,
+  "spicyLevel": 0
+}
+
+### 6. [Valid] PATCH partial update price
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "price": 80
+}
+
+### 7. [Valid] DELETE menu by id
+DELETE {{baseUrl}}/3
+
+
+# =========================================================================
+# INVALID CASES (8 cases -> Expected 400 Bad Request)
+# =========================================================================
+
+### [Invalid 1] POST - name is blank after trim
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "   ",
+  "shop": "ร้านอาหาร",
+  "category": "main",
+  "price": 80,
+  "spicyLevel": 2
+}
+
+### [Invalid 2] POST - price below 10
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "ข้าวเปล่า",
+  "shop": "ครัวบ้านๆ",
+  "category": "main",
+  "price": 5,
+  "spicyLevel": 0
+}
+
+### [Invalid 3] POST - spicyLevel above 5
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "ต้มยำกุ้งหม้อไฟ",
+  "shop": "แซ่บอีหลี",
+  "category": "main",
+  "price": 250,
+  "spicyLevel": 6
+}
+
+### [Invalid 4] POST - Cross-field rule: dessert with spicyLevel > 0
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "name": "ไอศกรีมกะทิ",
+  "shop": "หวานใจ",
+  "category": "dessert",
+  "price": 45,
+  "spicyLevel": 1
+}
+
+### [Invalid 5] POST - Mass assignment attempt by sending id
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "id": 999,
+  "name": "ผัดไทยกุ้งสด",
+  "shop": "ผัดไทยแม่สมศรี",
+  "category": "main",
+  "price": 90,
+  "spicyLevel": 2
+}
+
+### [Invalid 6] PATCH - Empty body {} must be rejected
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{}
+
+### [Invalid 7] PATCH - Mass assignment attempt by modifying id
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{
+  "id": 2
+}
+
+### [Invalid 8] GET query - negative maxPrice (-1 < 0) and limit > 50
+GET {{baseUrl}}?maxPrice=-1&limit=51
